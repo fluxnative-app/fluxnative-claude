@@ -95,7 +95,7 @@ With `search_path = ''`, the function's body must schema-qualify every name, as 
 update storage.buckets set public = false where id = 'uploads';
 ```
 
-The owner-scoped `storage.objects` policies follow FluxNative's Supabase Storage recipe (`search_services`, "Supabase Storage owner folder policies"):
+The owner-scoped `storage.objects` policies follow FluxNative's Supabase Storage service template (`search_library` (services), "Supabase Storage owner folder policies"):
 
 - objects live at `{uid}/…`;
 - each policy names `bucket_id = 'uploads'`;

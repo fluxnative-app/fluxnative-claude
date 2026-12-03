@@ -11,7 +11,7 @@ description: "Use before shipping a FluxNative app on a connected Supabase proje
 - Before the user starts a store build of an app on a connected Supabase project, after a new table or bucket, or when the user asks whether their data is safe.
 - A query or upload fails with `new row violates row-level security policy` after hardening.
 
-Every Supabase tool takes the app's id as `project` (find it with `list_apps`, the `app-workflow` skill), and works only while the app has a Supabase connection; on an app without one it is refused, and the user connects Supabase with the project's Server button in the FluxNative builder.
+Every Supabase tool takes the app's id as `project` (find it with `list_apps`, the `app-workflow` skill), and works only while the app has a Supabase connection; on an app without one it is refused, and the user connects Supabase under the project's App settings in the FluxNative builder.
 
 Why this matters:
 
@@ -38,7 +38,7 @@ Facts to keep straight:
 ## Gather first
 
 1. `connection_info`: a Supabase connection exists and its `managementApi` metadata is true. `supabase_read` `query` and `supabase_sql` need the connection's personal access token.
-   - If the token is missing, ask the user to add it in the FluxNative builder with the project's Server button (Server › Backend › Supabase). Never ask for it in chat.
+   - If the token is missing, ask the user to add it in the FluxNative builder under App settings › Backend › Supabase. Never ask for it in chat.
    - Meanwhile do a source-only review and report the database as unchecked.
 2. Source: `grep` with `include` set to `src/services/**` for `.from(`, `.rpc(`, `.schema(`, `.storage.from(`, `getPublicUrl`, `createSignedUrl` and `upload(`. From the hits, list every table, function and bucket the app touches, and how (read or write, public URL or signed URL).
 3. `list_files` with `glob` set to `supabase/migrations/*.sql`, then `read_file` each one for the intended schema, owner columns (`user_id`, `owner_id` → `auth.users.id`) and policies.
@@ -76,7 +76,7 @@ Facts to keep straight:
      5. fix views and functions;
      6. fix buckets.
    - That order neither locks owners out nor leaves a window open.
-   - For object paths and the storage owner predicate, follow FluxNative's Supabase Storage recipe: `search_services` with a query such as "Supabase Storage owner folder policies".
+   - For object paths and the storage owner predicate, follow FluxNative's Supabase Storage service template: `search_library` (services) with a query such as "Supabase Storage owner folder policies".
 5. **Change the app code the fix affects, in the same change.** Commit the new migration and these edits together with `apply_changes`, each edited path with the `expected_sha256` from your last read:
    - A bucket made private breaks `getPublicUrl`. Read through `createSignedUrl` in the storage service.
    - Inserts must set the owner column (or rely on `default auth.uid()`) so the new `with check` passes.
@@ -98,7 +98,7 @@ Facts to keep straight:
   - The membership table's own policies are owner-scoped.
   - If the policies recurse, use a `security definer` helper in a non-exposed schema (`private`) with `set search_path = ''`.
 - **RLS on with no policies.** Nothing leaks, but the app's queries come back empty or refused. That is a broken feature, not a finding.
-- **Work that must cross users** (admin, counters, webhooks, entitlement grants): an Edge Function holding the secret key, shipped with `supabase_functions deploy` (`search_services` "Supabase Edge Functions" for the pattern). Never widen a policy for it.
+- **Work that must cross users** (admin, counters, webhooks, entitlement grants): an Edge Function holding the secret key, shipped with `supabase_functions deploy` (`search_library` (services) "Supabase Edge Functions" for the pattern). Never widen a policy for it.
 - **A view that bypasses RLS.** Use `alter view … set (security_invoker = true)`. If it must stay definer, revoke `select` from `anon` and `authenticated`, or move it to a non-exposed schema.
   - A view that reads `auth.users` leaks emails. Remove its client grants.
 - **A `security definer` function.** Decide whether clients should call it at all.
@@ -113,7 +113,7 @@ Facts to keep straight:
 - Never run `alter`, `create`, `drop`, `grant`, `revoke`, `update`, `insert` or `delete` without the user's explicit yes to that statement, given after you showed it, even "just enabling RLS". A yes to an earlier fix does not carry over.
 - Never select user rows, emails or object names from app tables, `auth.users` or `storage.objects`. Only `count(*)` and catalog metadata. Do not use `supabase_read` `list_objects` or `list_users` for the audit either.
 - Never use `disable row level security`, `using (true)` on a write, `grant all … to anon`, or `user_metadata` checks to make a feature work.
-- Never put the service-role or secret key in the app, or in `.env`, to get past RLS. Privileged work belongs in an Edge Function, whose secrets the user adds under Server › API keys & secrets and `supabase_functions push_secrets` delivers by name.
+- Never put the service-role or secret key in the app, or in `.env`, to get past RLS. Privileged work belongs in an Edge Function, whose secrets the user adds under App settings › API keys & secrets and `supabase_functions push_secrets` delivers by name.
 - Never treat a `query` result as proof of what the app can read. It bypasses RLS; only the probes impersonate.
 - Never edit an applied migration, or delete data, buckets or objects (`delete_bucket`, `delete_objects`) as part of a fix.
 - Never call the database secure. Report what was checked.

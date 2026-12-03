@@ -1,5 +1,5 @@
 ---
-description: "Pick the FluxNative app or landing page Claude works on next, by name or id, and read its project contract."
+description: "Pick the FluxNative app or website Claude works on next, by name or id, and read its project contract."
 argument-hint: "<app name or id>"
 ---
 
